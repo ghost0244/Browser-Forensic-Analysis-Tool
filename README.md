@@ -1,85 +1,178 @@
-# Browser-Forensic-Analysis-Tool
-A Python-based digital forensics tool designed to extract, analyze, and correlate browser artifacts for investigative and incident response purposes. The tool assists in reconstructing user activity by parsing browser data in a forensically sound manner.
+# Browser Forensics Automation Tool
 
-🚀 Features
+A comprehensive Python tool for extracting and analyzing browser artifacts from Chrome, Edge (Chromium), and Firefox browsers.
 
-Extracts browser artifacts including browsing history, cookies, cache, and download records
+## Features
 
-Supports analysis of Chromium-based and Firefox-based browsers
+- **Multi-Browser Support**: Extract artifacts from Chrome, Edge (Chromium), and Firefox
+- **Comprehensive Artifact Collection**:
+  - Browsing history
+  - Cookies
+  - Saved passwords/logins
+  - Download history
+  - Installed extensions
+- **Locked Database Handling**: Automatically copies locked databases before reading
+- **Unified Schema**: Normalizes all artifacts into a consistent data structure
+- **Multiple Export Formats**: JSON and HTML reports (using Jinja2 templates)
+- **Password Decryption**: Optional platform-specific password decryption (Windows, Linux, macOS)
+- **Modular Architecture**: Clean separation of collectors, utilities, and reporting
 
-Performs timeline-based activity reconstruction
+## Installation
 
-Ensures read-only artifact handling to preserve evidence integrity
+1. Clone or download this repository
 
-Automates artifact parsing and structured output generation
-
-Useful for DFIR investigations, malware analysis, and user behavior analysis
-
-🧰 Tech Stack
-
-Language: Python
-
-Databases: SQLite
-
-Domains: Digital Forensics, Incident Response
-
-Artifacts: History, Cookies, Cache, Downloads
-
-📂 Supported Browsers
-
-Google Chrome
-
-Mozilla Firefox
-
-Microsoft Edge (Chromium-based)
-
-⚙️ Installation
-git clone https://github.com/ghost0244/browser-forensic-tool.git
-cd browser-forensic-tool
+2. Install dependencies:
+```bash
 pip install -r requirements.txt
+```
 
-▶️ Usage
-python browser_forensics.py
+3. (Optional) For password decryption on Windows:
+```bash
+pip install pywin32
+```
 
+## Usage
 
-⚠️ Run the tool with appropriate permissions to access browser artifact directories.
+### Basic Usage
 
-📊 Output
+Extract artifacts from all browsers:
+```bash
+python -m browser_forensics.cli --output report
+```
 
-Parsed artifact reports in structured format (CSV / TXT / JSON)
+This will generate:
+- `report.json` - JSON export of all artifacts
+- `report.html` - HTML report with visualizations
 
-Timeline view of user browsing activity
+### Extract from Specific Browser
 
-Organized outputs suitable for forensic reporting and analysis
+```bash
+# Chrome only
+python -m browser_forensics.cli --browser chrome --output chrome_report
 
-🔐 Forensic Considerations
+# Edge only
+python -m browser_forensics.cli --browser edge --output edge_report
 
-Operates in read-only mode wherever possible
+# Firefox only
+python -m browser_forensics.cli --browser firefox --output firefox_report
+```
 
-Does not modify original browser data
+### Password Decryption
 
-Suitable for academic, research, and controlled investigation environments
+**Encrypted passwords are always collected** and included in the output (as base64-encoded strings in JSON). To also decrypt passwords, use the `--decrypt` flag (requires platform-specific dependencies):
+```bash
+python -m browser_forensics.cli --decrypt --output report
+```
 
-🎯 Use Cases
+**Note**: Password decryption requires:
+- **Windows**: `pywin32` package
+- **Linux**: `python-keyring` and libsecret
+- **macOS**: `pyobjc-framework-Security`
 
-Digital Forensics & Incident Response (DFIR)
+Even without the `--decrypt` flag, encrypted passwords are available in:
+- **JSON output**: `password_encrypted` field (base64-encoded)
+- **HTML report**: "Password (Encrypted)" column
 
-Malware infection investigations
+### Export Options
 
-Insider threat analysis
+Export only JSON:
+```bash
+python -m browser_forensics.cli --json-only --output report
+```
 
-Academic and research-based forensic studies
+Export only HTML:
+```bash
+python -m browser_forensics.cli --html-only --output report
+```
 
-📌 Future Enhancements
+### Verbose Logging
 
-Hash-based integrity validation (SHA-256)
+Enable detailed logging:
+```bash
+python -m browser_forensics.cli --verbose --output report
+```
 
-GUI-based interface
+## Project Structure
 
-Extended artifact support (password stores, session data)
+```
+browser_forensics/
+├── __init__.py
+├── cli.py                 # Command-line interface
+├── collectors/            # Browser-specific collectors
+│   ├── __init__.py
+│   ├── base.py           # Base collector class
+│   ├── chrome.py         # Chrome collector
+│   ├── edge.py           # Edge collector
+│   └── firefox.py        # Firefox collector
+├── reporter/              # Reporting modules
+│   ├── __init__.py
+│   ├── json_reporter.py  # JSON export
+│   └── html_reporter.py  # HTML report generation
+└── utils/                 # Utility modules
+    ├── __init__.py
+    ├── db_handler.py     # Database copying utilities
+    ├── decrypt.py        # Password decryption
+    ├── paths.py          # Browser profile path detection
+    └── schema.py         # Unified data schema
+```
 
-Automated PDF forensic report generation
+## Browser Profile Locations
 
-📜 Disclaimer
+The tool automatically detects browser profiles in standard locations:
 
-This tool is intended strictly for educational, research, and authorized forensic investigations. Unauthorized use on systems without proper consent is prohibited.
+### Chrome
+- **Windows**: `%LOCALAPPDATA%\Google\Chrome\User Data`
+- **macOS**: `~/Library/Application Support/Google/Chrome`
+- **Linux**: `~/.config/google-chrome`
+
+### Edge (Chromium)
+- **Windows**: `%LOCALAPPDATA%\Microsoft\Edge\User Data`
+- **macOS**: `~/Library/Application Support/Microsoft Edge`
+- **Linux**: `~/.config/microsoft-edge`
+
+### Firefox
+- **Windows**: `%APPDATA%\Mozilla\Firefox\Profiles`
+- **macOS**: `~/Library/Application Support/Firefox/Profiles`
+- **Linux**: `~/.mozilla/firefox`
+
+## Output Schema
+
+All artifacts are normalized into a unified schema:
+
+- **HistoryEntry**: URL, title, visit count, last visit time
+- **CookieEntry**: Name, value, domain, path, expiration, security flags
+- **LoginEntry**: Origin URL, username, password (if decrypted), password_encrypted (base64, always available), timestamps
+- **DownloadEntry**: URL, file path, size, timestamps, state
+- **ExtensionEntry**: ID, name, version, description, enabled status, install date
+
+## Security Considerations
+
+- This tool reads browser data from local profile directories
+- Password decryption requires appropriate permissions and dependencies
+- The tool copies locked databases to temporary locations for reading
+- Temporary files are cleaned up after processing
+- Use responsibly and only on systems you own or have permission to analyze
+
+## Limitations
+
+- Password decryption may not work on all platforms without additional setup
+- Some browsers may lock databases while running (tool handles this automatically)
+- Extension data collection may be limited based on browser implementation
+- Firefox password decryption requires additional setup on Linux/macOS
+
+## License
+
+This tool is provided as-is for educational and authorized forensic purposes.
+
+## Contributing
+
+Contributions are welcome! Please ensure:
+- Code follows PEP 8 style guidelines
+- Error handling is comprehensive
+- Documentation is updated
+- Tests are added for new features
+
+## Disclaimer
+
+This tool is intended for legitimate forensic analysis, security research, and authorized investigations only. Users are responsible for ensuring they have proper authorization before using this tool on any system.
+

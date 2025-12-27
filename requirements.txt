@@ -1,0 +1,14 @@
+jinja2>=3.1.0
+
+# Optional: For Windows password decryption
+# pywin32>=305; sys_platform == 'win32'
+
+# Optional: For Chrome 80+ password decryption (AES-256-GCM)
+# pycryptodome>=3.19.0
+
+# Optional: For Linux password decryption
+# python-keyring>=23.0.0; sys_platform == 'linux'
+
+# Optional: For macOS password decryption
+# pyobjc-framework-Security>=9.0; sys_platform == 'darwin'
+
